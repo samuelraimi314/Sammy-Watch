@@ -7,7 +7,8 @@ import {
   X,
   PlayCircle,
   Film,
-} from "lucide-react"; // modern trending icons
+  Sparkles,
+} from "lucide-react";
 import "./styles/App.css";
 
 export default function App() {
@@ -20,9 +21,19 @@ export default function App() {
   const [showWatchlist, setShowWatchlist] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [darkMode, setDarkMode] = useState(true);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const TMDB_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
-  // 🧩 Parallax effect
+  // Mouse tracking for gradient effect
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      setMousePosition({ x: e.clientX, y: e.clientY });
+    };
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
+  // Parallax effect
   useEffect(() => {
     const handleScroll = () => {
       const hero = document.querySelector(".hero-bg");
@@ -32,12 +43,12 @@ export default function App() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // 🌗 Toggle dark mode
+  // Toggle dark mode
   useEffect(() => {
     document.body.classList.toggle("light-mode", !darkMode);
   }, [darkMode]);
 
-  // 🧠 Load watchlist
+  // Load watchlist
   useEffect(() => {
     const saved = localStorage.getItem("streamnow_watchlist");
     if (saved) setWatchlist(JSON.parse(saved));
@@ -47,7 +58,7 @@ export default function App() {
     localStorage.setItem("streamnow_watchlist", JSON.stringify(watchlist));
   }, [watchlist]);
 
-  // 🔍 Fetch TMDB search results
+  // Fetch TMDB search results
   async function handleSearch() {
     if (!query.trim()) return;
     setLoading(true);
@@ -84,7 +95,7 @@ export default function App() {
     }
   }
 
-  // 🎬 Fetch streaming availability from backend
+  // Fetch streaming availability from backend
   async function checkAvailability(id, title) {
     setAvailability((prev) => ({ ...prev, [id]: { loading: true } }));
     try {
@@ -141,13 +152,32 @@ export default function App() {
 
   return (
     <div className="app-container">
-      <div className="hero-bg" />
+      {/* Animated gradient background */}
+      <div
+        className="hero-bg"
+        style={{
+          background: darkMode
+            ? `radial-gradient(circle at ${mousePosition.x}px ${mousePosition.y}px, rgba(139, 92, 246, 0.15), transparent 50%),
+               radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.1), transparent 40%),
+               radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.1), transparent 40%),
+               #000`
+            : `radial-gradient(circle at ${mousePosition.x}px ${mousePosition.y}px, rgba(139, 92, 246, 0.08), transparent 50%),
+               radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.05), transparent 40%),
+               radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.05), transparent 40%),
+               #fafafa`,
+        }}
+      />
+
+      {/* Floating orbs */}
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
 
       <header>
         <div className="nav-bar">
           <h1 className="logo">
-            <Film size={32} strokeWidth={1.5} />
-            <span>Sammy Watch</span>
+            <Film size={32} strokeWidth={2} />
+            <span className="logo-text">Sammy Watch</span>
+            <Sparkles size={20} className="sparkle" />
           </h1>
 
           <div className="nav-actions">
@@ -162,17 +192,24 @@ export default function App() {
         </div>
 
         <div className="hero-content">
-          <h2>Find and watch you top and trending movies</h2>
+          <h2 className="hero-title">
+            Discover Your Next
+            <span className="gradient-text"> Favorite Movie</span>
+          </h2>
+          <p className="hero-subtitle">
+            Find where to stream any movie or show, instantly
+          </p>
+
           <div className="toggle-group">
             <button
               onClick={() => setShowWatchlist(false)}
-              className={!showWatchlist ? "active" : ""}
+              className={`toggle-button ${!showWatchlist ? "active" : ""}`}
             >
               <Search size={16} /> Search
             </button>
             <button
               onClick={() => setShowWatchlist(true)}
-              className={showWatchlist ? "active" : ""}
+              className={`toggle-button ${showWatchlist ? "active" : ""}`}
             >
               <Heart size={16} /> Watchlist ({watchlist.length})
             </button>
@@ -183,16 +220,20 @@ export default function App() {
       <main>
         {!showWatchlist && (
           <div className="search-section">
-            <input
-              type="text"
-              placeholder="Search for a show or movie..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            />
-            <button onClick={handleSearch}>
-              <Search size={18} /> Search
-            </button>
+            <div className="search-wrapper">
+              <Search size={20} className="search-icon" />
+              <input
+                type="text"
+                placeholder="Search for any movie or show..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="search-input"
+              />
+              <button onClick={handleSearch} className="search-button">
+                Search
+              </button>
+            </div>
           </div>
         )}
 
@@ -200,19 +241,29 @@ export default function App() {
         {error && <p className="status-text error">{error}</p>}
 
         <div className="results-list">
-          {displayedResults.map((item) => (
+          {displayedResults.map((item, index) => (
             <div
               key={item.id}
               className="result-card"
               onClick={() => openModal(item)}
+              style={{ animationDelay: `${index * 0.05}s` }}
             >
-              {item.poster ? (
-                <img src={item.poster} alt={item.title} />
-              ) : (
-                <div className="no-poster">No Image</div>
-              )}
-              <h3>{item.title}</h3>
-              <p>{item.year}</p>
+              <div className="card-image-wrapper">
+                {item.poster ? (
+                  <img src={item.poster} alt={item.title} className="card-image" />
+                ) : (
+                  <div className="no-poster">
+                    <Film size={48} />
+                  </div>
+                )}
+                <div className="card-overlay">
+                  <PlayCircle size={48} className="play-icon" />
+                </div>
+              </div>
+              <div className="card-content">
+                <h3 className="card-title">{item.title}</h3>
+                <p className="card-year">{item.year}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -222,54 +273,68 @@ export default function App() {
         <div className="modal-overlay" onClick={closeModal}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={closeModal}>
-              <X size={22} />
+              <X size={24} />
             </button>
             <div className="modal-body">
-              <img
-                src={selectedItem.poster}
-                alt={selectedItem.title}
-                className="modal-poster"
-              />
+              <div className="modal-poster-wrapper">
+                <img
+                  src={selectedItem.poster}
+                  alt={selectedItem.title}
+                  className="modal-poster"
+                />
+              </div>
               <div className="modal-info">
-                <h2>{selectedItem.title}</h2>
-                <p>{selectedItem.overview || "No description available."}</p>
+                <h2 className="modal-title">{selectedItem.title}</h2>
+                <p className="modal-year">{selectedItem.year}</p>
+                <p className="modal-overview">
+                  {selectedItem.overview || "No description available."}
+                </p>
 
                 <button
-                  className="availability-btn"
                   onClick={() => toggleWatchlist(selectedItem)}
+                  className="watchlist-button"
                   style={{
-                    backgroundColor: isInWatchlist(selectedItem.id)
-                      ? "#e63946"
-                      : "#333",
+                    background: isInWatchlist(selectedItem.id)
+                      ? "linear-gradient(135deg, #ec4899, #ef4444)"
+                      : "rgba(255, 255, 255, 0.1)",
                   }}
                 >
+                  <Heart
+                    size={18}
+                    fill={isInWatchlist(selectedItem.id) ? "#fff" : "none"}
+                  />
                   {isInWatchlist(selectedItem.id)
-                    ? "❤️ In Watchlist"
-                    : "🤍 Add to Watchlist"}
+                    ? "In Watchlist"
+                    : "Add to Watchlist"}
                 </button>
 
-                <h3 style={{ marginTop: "1rem" }}>Where to Watch:</h3>
+                <h3 className="where-to-watch">Where to Watch</h3>
                 {availability[selectedItem.id]?.loading && (
-                  <p>Loading availability...</p>
+                  <p className="loading-text">Loading availability...</p>
                 )}
                 {availability[selectedItem.id]?.data?.length > 0 ? (
-                  <ul>
+                  <ul className="services-list">
                     {availability[selectedItem.id].data.map((service, idx) => (
-                      <li key={idx}>
-                        <strong>{service.name}</strong> – {service.price} (
-                        {service.type}){" "}
+                      <li key={idx} className="service-item">
+                        <div className="service-info">
+                          <strong className="service-name">{service.name}</strong>
+                          <span className="service-price">
+                            {service.price} · {service.type}
+                          </span>
+                        </div>
                         <a
                           href={service.link}
                           target="_blank"
                           rel="noopener noreferrer"
+                          className="watch-now-link"
                         >
-                          <PlayCircle size={14} /> Watch Now
+                          <PlayCircle size={16} /> Watch
                         </a>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p>
+                  <p className="no-info">
                     {availability[selectedItem.id]?.error ||
                       "No streaming info found"}
                   </p>
